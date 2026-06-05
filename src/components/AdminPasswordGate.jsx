@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Lock } from "lucide-react";
 
-export default function AdminPasswordGate({ onUnlock, challenge }) {
+export default function AdminPasswordGate({ onUnlock, challenge, sessionKey }) {
   const [input, setInput] = useState("");
   const [error, setError] = useState(false);
 
@@ -11,7 +11,7 @@ export default function AdminPasswordGate({ onUnlock, challenge }) {
     e.preventDefault();
     const correctPassword = challenge?.admin_password || "JesusIsLord";
     if (input === correctPassword) {
-      sessionStorage.setItem("schedule_unlocked", "1");
+      if (sessionKey) sessionStorage.setItem(sessionKey, "1");
       onUnlock();
     } else {
       setError(true);

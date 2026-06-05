@@ -16,8 +16,9 @@ export default function ScheduleSettings() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("schedule_unlocked") === "1");
   const { challenge, loading: challengeLoading } = useChallenge();
+  const sessionKey = challenge ? `admin_unlocked_${challenge.id}` : null;
+  const [unlocked, setUnlocked] = useState(false);
 
   const [startDate, setStartDate] = useState(PLAN_START_DATE);
   const [startBookIndex, setStartBookIndex] = useState(0);
@@ -83,7 +84,7 @@ export default function ScheduleSettings() {
   }
 
   if (!unlocked) {
-    return <AdminPasswordGate onUnlock={() => setUnlocked(true)} challenge={challenge} />;
+    return <AdminPasswordGate onUnlock={() => setUnlocked(true)} challenge={challenge} sessionKey={sessionKey} />;
   }
 
   const day1Chapter = getChapterForDate(new Date(startDate + 'T00:00:00'), startDate, startBookIndex);

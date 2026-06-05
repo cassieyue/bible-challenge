@@ -9,7 +9,9 @@ import AdminTeams from "@/components/AdminTeams";
 import { format } from "date-fns";
 
 export default function AdminUserManagement() {
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem("schedule_unlocked") === "1");
+  const { challenge } = useChallenge();
+  const sessionKey = challenge ? `admin_unlocked_${challenge.id}` : null;
+  const [unlocked, setUnlocked] = useState(false);
   const [adminUser, setAdminUser] = useState(null);
   const [adminProfile, setAdminProfile] = useState(null);
   const [users, setUsers] = useState([]);
@@ -18,7 +20,6 @@ export default function AdminUserManagement() {
   const [adminLogs, setAdminLogs] = useState([]);
   const [tab, setTab] = useState("users");
   const [loading, setLoading] = useState(true);
-  const { challenge } = useChallenge();
 
   useEffect(() => {
     if (!unlocked || !challenge) return;
@@ -61,7 +62,7 @@ export default function AdminUserManagement() {
     load();
   }, [unlocked, challenge]);
 
-  if (!unlocked) return <AdminPasswordGate onUnlock={() => setUnlocked(true)} challenge={challenge} />;
+  if (!unlocked) return <AdminPasswordGate onUnlock={() => setUnlocked(true)} challenge={challenge} sessionKey={sessionKey} />;
 
   if (loading) return (
     <div className="flex items-center justify-center py-20">
