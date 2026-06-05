@@ -5,7 +5,8 @@ import { calculateTotalStreak, calculateWeekStreak } from "@/lib/streakUtils";
 import { getTotalChapters } from "@/lib/readingPlanData";
 import StatsCards from "@/components/StatsCards";
 import ReadingCalendar from "@/components/ReadingCalendar";
-import { Loader2, LogOut, BookOpen, Users } from "lucide-react";
+import JoinChallenge from "@/pages/JoinChallenge";
+import { Loader2, LogOut, BookOpen, Users, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, startOfWeek } from "date-fns";
 
@@ -15,6 +16,7 @@ export default function Profile() {
   const [logs, setLogs] = useState([]);
   const [team, setTeam] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showSwitch, setShowSwitch] = useState(false);
   const { challenge } = useChallenge();
 
   useEffect(() => {
@@ -76,6 +78,13 @@ export default function Profile() {
 
   return (
     <div className="space-y-6">
+      {showSwitch && (
+        <JoinChallenge
+          mode="switch"
+          onClose={() => setShowSwitch(false)}
+          onJoined={() => window.location.reload()}
+        />
+      )}
       <div className="bg-card rounded-2xl border border-border p-6 flex items-center gap-4">
         <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
           <span className="text-xl font-heading font-bold text-primary">
@@ -95,14 +104,25 @@ export default function Profile() {
             </div>
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-lg text-muted-foreground"
-          onClick={() => supabase.auth.signOut()}
-        >
-          <LogOut className="w-5 h-5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-lg text-muted-foreground"
+            title="Switch group"
+            onClick={() => setShowSwitch(true)}
+          >
+            <ArrowLeftRight className="w-5 h-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-lg text-muted-foreground"
+            onClick={() => supabase.auth.signOut()}
+          >
+            <LogOut className="w-5 h-5" />
+          </Button>
+        </div>
       </div>
 
       <StatsCards

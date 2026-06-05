@@ -11,7 +11,7 @@ import StatsCards from "@/components/StatsCards";
 import { format, isBefore, startOfWeek } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { getTotalChapters } from "@/lib/readingPlanData";
-import { Loader2 } from "lucide-react";
+import { Loader2, Users, Copy, Check } from "lucide-react";
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -23,6 +23,7 @@ export default function Dashboard() {
   const effectiveStartDate = challenge?.start_date || PLAN_START_DATE;
   const effectiveBookIndex = challenge?.start_book_index ?? 0;
 
+  const [codeCopied, setCodeCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [backfillTarget, setBackfillTarget] = useState(null);
@@ -176,6 +177,12 @@ export default function Dashboard() {
     );
   }
 
+  function copyCode() {
+    navigator.clipboard.writeText(challenge.invite_code);
+    setCodeCopied(true);
+    setTimeout(() => setCodeCopied(false), 2000);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -188,6 +195,26 @@ export default function Dashboard() {
           </p>
         </div>
         <StreakDisplay streak={totalStreak} />
+      </div>
+
+      {/* Challenge group banner */}
+      <div className="bg-primary rounded-2xl px-5 py-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5 text-white" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-white/70 text-xs font-medium uppercase tracking-wide">Your Group</p>
+            <p className="text-white font-bold text-base leading-tight truncate">{challenge.name || challenge.plan_name}</p>
+          </div>
+        </div>
+        <button
+          onClick={copyCode}
+          className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 transition-colors rounded-xl px-3 py-2 shrink-0"
+        >
+          {codeCopied ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4 text-white" />}
+          <span className="text-white text-sm font-mono font-semibold">{challenge.invite_code}</span>
+        </button>
       </div>
 
       <AnimatePresence>
