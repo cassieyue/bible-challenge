@@ -61,7 +61,7 @@ export default function AdminUserManagement() {
     load();
   }, [unlocked, challenge]);
 
-  if (!unlocked) return <AdminPasswordGate onUnlock={() => setUnlocked(true)} />;
+  if (!unlocked) return <AdminPasswordGate onUnlock={() => setUnlocked(true)} challenge={challenge} />;
 
   if (loading) return (
     <div className="flex items-center justify-center py-20">

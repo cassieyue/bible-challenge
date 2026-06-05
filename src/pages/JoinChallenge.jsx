@@ -13,6 +13,7 @@ export default function JoinChallenge({ onJoined, onClose, mode = "join" }) {
   const [joining, setJoining] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
   const [showCreate, setShowCreate] = useState(false);
 
   async function handleJoin() {
@@ -58,7 +59,11 @@ export default function JoinChallenge({ onJoined, onClose, mode = "join" }) {
     // Insert the challenge
     const { error: insertError } = await supabase
       .from('challenges')
-      .insert({ name: newName.trim(), created_by: user.id });
+      .insert({
+        name: newName.trim(),
+        created_by: user.id,
+        admin_password: adminPassword.trim() || "JesusIsLord",
+      });
 
     if (insertError) {
       toast.error("Failed to create challenge: " + insertError.message);
@@ -153,10 +158,22 @@ export default function JoinChallenge({ onJoined, onClose, mode = "join" }) {
               onChange={e => setNewName(e.target.value)}
               placeholder="e.g. Boston YP 2026"
               className="rounded-xl"
-              onKeyDown={e => e.key === 'Enter' && handleCreate()}
             />
           </div>
-          <Button onClick={handleCreate} disabled={creating || !newName.trim()} className="w-full h-11 rounded-xl">
+          <div className="space-y-2">
+            <Label htmlFor="adminPassword">Admin Password</Label>
+            <Input
+              id="adminPassword"
+              type="password"
+              value={adminPassword}
+              onChange={e => setAdminPassword(e.target.value)}
+              placeholder="Choose a password for admins"
+              className="rounded-xl"
+              onKeyDown={e => e.key === 'Enter' && handleCreate()}
+            />
+            <p className="text-xs text-muted-foreground">Share this with people you want to have admin access.</p>
+          </div>
+          <Button onClick={handleCreate} disabled={creating || !newName.trim() || !adminPassword.trim()} className="w-full h-11 rounded-xl">
             {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-2" />Create Challenge</>}
           </Button>
         </div>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Settings, Save, BookOpen, Loader2, RotateCcw } from "lucide-react";
+import { Settings, Save, BookOpen, Loader2, RotateCcw, Lock } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import AdminPasswordGate from "@/components/AdminPasswordGate";
@@ -22,6 +22,8 @@ export default function ScheduleSettings() {
   const [startDate, setStartDate] = useState(PLAN_START_DATE);
   const [startBookIndex, setStartBookIndex] = useState(0);
   const [planName, setPlanName] = useState("Daily Bible Reading");
+  const [newAdminPassword, setNewAdminPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
     if (!challenge) return;
@@ -41,6 +43,22 @@ export default function ScheduleSettings() {
     if (error) toast.error("Failed to save.");
     else toast.success("Schedule updated! All users will see the new plan.");
     setSaving(false);
+  }
+
+  async function handleSavePassword() {
+    if (!challenge || !newAdminPassword.trim()) return;
+    setSavingPassword(true);
+    const { error } = await supabase
+      .from('challenges')
+      .update({ admin_password: newAdminPassword.trim() })
+      .eq('id', challenge.id);
+
+    if (error) toast.error("Failed to update password.");
+    else {
+      toast.success("Admin password updated.");
+      setNewAdminPassword("");
+    }
+    setSavingPassword(false);
   }
 
   async function handleReset() {
@@ -65,7 +83,7 @@ export default function ScheduleSettings() {
   }
 
   if (!unlocked) {
-    return <AdminPasswordGate onUnlock={() => setUnlocked(true)} />;
+    return <AdminPasswordGate onUnlock={() => setUnlocked(true)} challenge={challenge} />;
   }
 
   const day1Chapter = getChapterForDate(new Date(startDate + 'T00:00:00'), startDate, startBookIndex);
@@ -149,6 +167,30 @@ export default function ScheduleSettings() {
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-2" />Save Schedule</>}
         </Button>
+
+        <div className="border-t border-border pt-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-muted-foreground" />
+            <p className="text-sm font-semibold text-foreground">Admin Password</p>
+          </div>
+          <p className="text-xs text-muted-foreground">Change the password you share with designated admins in your group.</p>
+          <div className="flex gap-2">
+            <Input
+              type="password"
+              placeholder="New admin password"
+              value={newAdminPassword}
+              onChange={e => setNewAdminPassword(e.target.value)}
+              className="rounded-xl flex-1"
+            />
+            <Button
+              onClick={handleSavePassword}
+              disabled={savingPassword || !newAdminPassword.trim()}
+              className="rounded-xl shrink-0"
+            >
+              {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : "Update"}
+            </Button>
+          </div>
+        </div>
 
         <div className="border-t border-border pt-5">
           <p className="text-sm font-semibold text-foreground mb-1">Danger Zone</p>

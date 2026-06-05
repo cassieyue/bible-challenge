@@ -3,15 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Lock } from "lucide-react";
 
-const ADMIN_PASSWORD = "JesusIsLord";
-
-export default function AdminPasswordGate({ onUnlock }) {
+export default function AdminPasswordGate({ onUnlock, challenge }) {
   const [input, setInput] = useState("");
   const [error, setError] = useState(false);
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (input === ADMIN_PASSWORD) {
+    const correctPassword = challenge?.admin_password || "JesusIsLord";
+    if (input === correctPassword) {
       sessionStorage.setItem("schedule_unlocked", "1");
       onUnlock();
     } else {
@@ -27,7 +26,7 @@ export default function AdminPasswordGate({ onUnlock }) {
       </div>
       <div className="text-center">
         <h2 className="font-heading text-xl font-semibold">Admin Password Required</h2>
-        <p className="text-muted-foreground text-sm mt-1">Enter the admin password to access schedule settings.</p>
+        <p className="text-muted-foreground text-sm mt-1">Enter the admin password set by your group creator.</p>
       </div>
       <form onSubmit={handleSubmit} className="w-full space-y-3">
         <Input
