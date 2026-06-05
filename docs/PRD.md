@@ -4,6 +4,7 @@
 **Last Updated:** June 2026
 **Status:** Living Document
 **Owner:** Cassia Yue
+**Related:** [ROADMAP.md](./ROADMAP.md)
 
 ---
 
@@ -11,20 +12,17 @@
 
 A web platform that enables churches, youth groups, and faith communities to run Bible reading challenges together. Groups can track daily readings, earn points, compete on leaderboards, and hold each other accountable — all within their own private group space.
 
-The platform is designed to host many independent groups simultaneously, with a tiered user system that gives the right level of access to the right people. Groups are fully self-managing; site admin exists only for platform-level oversight and support escalations.
+The platform is designed to host many independent groups simultaneously. Groups are fully self-managing day-to-day. Site admin exists only for platform-level oversight and support escalations.
 
 ---
 
 ## 2. User Types
 
-### 2.1 Site Admin
-The operator of the platform (currently the developer/owner). Manages the platform as a whole. Can intervene in any group if support is needed but does not participate in challenges.
-
-### 2.2 Group Admin
-A leader within a specific faith community or organization. Creates and manages their group's challenge. There can be multiple admins per group. Responsible for inviting members, configuring the reading plan, managing teams, and supporting their own users — no site admin involvement needed for day-to-day operations.
-
-### 2.3 Group User
-A member of a group who participates in a challenge. Tracks their own reading, views group progress, and competes on the leaderboard. Can be a member of multiple groups.
+| Role | Description |
+|---|---|
+| **Site Admin** | The platform operator (owner/developer). Manages the platform as a whole. Can intervene in any group if support is needed. |
+| **Group Admin** | A leader within a faith community. Creates and configures their group's challenge. Multiple admins per group are supported. |
+| **Group User** | A member who participates in a challenge. Tracks readings, views group progress, competes on the leaderboard. Can belong to multiple groups. |
 
 ---
 
@@ -32,10 +30,10 @@ A member of a group who participates in a challenge. Tracks their own reading, v
 
 ### What's Built
 - Email/password authentication via Supabase Auth
-- Multi-group data model — all data is scoped to a `challenge_id`
+- Multi-group data model — all data scoped to a `challenge_id`
 - Group creation with auto-generated invite code (Group PIN)
 - Join a group via invite code
-- Daily reading tracking with streaks, points, backfill
+- Daily reading tracking with streaks, points, and backfill
 - Saturday bonus multiplier (read all 7 days = 2x points)
 - Social bonus (read with someone = extra points)
 - Leaderboard scoped per group
@@ -44,205 +42,131 @@ A member of a group who participates in a challenge. Tracks their own reading, v
 - Admin panel (password-gated): manage user reading history, teams, activity log
 - Schedule settings (admin): configure plan name, start date, starting book
 - Group banner on dashboard showing group name and invite code (tap to copy)
-- Switch group / create group from within the app (Profile page)
+- Switch group / create group from Profile page
 - Per-group admin password (set on creation, changeable in settings)
 - Deployed on Vercel at bible-challenge-o98a.vercel.app
 
 ### Known Gaps
 - Admin is a shared password, not a named database role
 - No site admin layer exists
-- Multi-group switching is functional but not prominent in the UI
-- No group approval process — anyone can create a group
+- Multi-group switching buried in Profile page
+- No group approval or registration flow
 - No email notifications
 - No account self-service (password change, account deletion)
-- No onboarding for new admins or new users
+- No onboarding for new admins or users
 - No Terms of Service or Privacy Policy
+- Email verification disabled
 
 ---
 
-## 4. Feature Roadmap by User Type
+## 4. Feature Specifications
 
 ---
 
-### 4.1 Site Admin Features
+### 4.1 Authentication & Account Management
 
-#### SA-1: Site Admin Dashboard *(High Priority)*
-A hidden superadmin route (`/superadmin`) gated by a hardcoded superuser email (the owner's account). No separate login needed.
+Covers how users create accounts, log in, and manage their own credentials and identity.
+
+#### A-1: Email & Password Authentication *(Built)*
+Sign up and log in with email and password via Supabase Auth.
+
+#### A-2: Email Verification *(Required — currently disabled)*
+Verify email address before account is activated.
+
+**Acceptance Criteria:**
+- Verification email sent on signup
+- Unverified accounts cannot log in
+- Resend verification option on the login page
+
+#### A-3: Password Reset *(Needs wiring up)*
+Users can reset their password via a "Forgot password" email link.
+
+**Acceptance Criteria:**
+- Reset link sent to registered email
+- Link expires after 1 hour
+- Accessible from the login page without being logged in
+
+#### A-4: Change Password / Email In-App *(Not built)*
+Logged-in users can update their password or email from the Profile page.
 
 **Features:**
-- View all groups on the platform (name, creator, member count, created date, active/inactive/pending)
-- View total platform stats (total users, total groups, total reading logs)
-- Disable or delete a group
-- Impersonate / view a group as an admin (read-only)
-- View recently created groups and recently active users
+- "Change Password" triggers a reset email via Supabase Auth
+- "Change Email" sends a confirmation to the new address before updating
 
 **Acceptance Criteria:**
-- Only accessible if the logged-in user's email matches the hardcoded superadmin email
-- All other users see a 404 if they navigate to `/superadmin`
+- Both actions require the user to be currently logged in
+- Confirmation emails sent before any change takes effect
 
----
+#### A-5: Display Name Edit *(Not built)*
+Users can update their display name after signup.
 
-#### SA-2: Group Registration Approval *(Medium Priority)*
-Optional gating so new groups require site admin approval before going live.
+**Acceptance Criteria:**
+- Edit name field on Profile page with save button
+- Updates `profiles.full_name`
+- Future reading logs use the new name; historical logs unchanged
+
+#### A-6: Delete My Account *(Not built — legal requirement)*
+Users must be able to delete their account and all associated data (GDPR / CCPA).
 
 **Features:**
-- Toggle in site admin settings: "Open registration" vs. "Require approval"
-- When approval required: group is created in `pending` state, site admin gets an email notification, site admin can approve or reject from dashboard
-- Group creator is notified by email when approved/rejected
+- "Delete Account" in Profile page behind a confirmation dialog (type "DELETE" to confirm)
+- Deletes: auth account, profile, reading logs, team memberships, challenge memberships
+- Sends a confirmation email to the user
+- If user is the only admin of a group, they must transfer ownership or delete the group first
 
 **Acceptance Criteria:**
-- Pending groups are not visible to other users
-- Approved groups become active immediately
+- All PII deleted or anonymized within 30 days
+- Admin audit logs referencing the user are anonymized, not deleted
+- Irreversible — no grace period recovery
 
----
-
-#### SA-3: Challenge Templates *(Lower Priority)*
-Pre-built reading plan templates that group admins can pick from instead of configuring from scratch.
-
-**Templates to include:**
-- Full Bible in 1 Year (starting January 1)
-- New Testament in 90 Days
-- Psalms & Proverbs in 30 Days
-- Custom (current behavior — group admin configures everything)
+#### A-7: Terms of Service Agreement at Signup *(Not built — required before public launch)*
+Users must accept Terms of Service and Privacy Policy before creating an account.
 
 **Acceptance Criteria:**
-- Templates are defined in code (not database-driven initially)
-- Group admin can select a template during group setup or in Schedule Settings
-- Custom option preserves current manual configuration flow
-
----
-
-#### SA-4: Platform Announcements *(Lower Priority)*
-Site admin can post a banner message visible to all users across all groups (e.g., maintenance notice, new feature announcement).
-
-**Acceptance Criteria:**
-- Announcement stored in a `platform_settings` table
-- Dismissible per user (stored in localStorage)
-- Site admin can set an expiry date so it auto-disappears
-
----
-
-#### SA-5: In-App Support Contact *(High Priority)*
-Users and group admins need a way to reach the site admin without hunting for an email address.
-
-**Features:**
-- "Contact Support" link in the footer or Profile page
-- Opens a simple form: subject, description, user's email pre-filled
-- Submits to a `support_requests` table and sends an email notification to the site admin
-- User receives a confirmation that their request was received
-
-**Acceptance Criteria:**
-- Available to all logged-in users
-- Site admin can view and mark requests resolved from the SA dashboard
-- No third-party helpdesk tool required initially
-
----
-
-#### SA-6: Platform-Level Audit Log *(Medium Priority)*
-Site admin visibility into significant platform events.
-
-**Events to log:**
-- Group created / deleted / disabled
-- Account created / deleted
-- Admin role granted / revoked
-- Support requests submitted
-- Password reset requests
-
-**Acceptance Criteria:**
-- Stored in an `platform_audit_logs` table
-- Viewable in the SA dashboard with filters by event type and date
-- Retained for 90 days, then auto-purged
-
----
-
-#### SA-7: Group Data Export *(Medium Priority)*
-Site admin (and group admins for their own group) can export group data as CSV.
-
-**Export includes:**
-- All members (name, email, joined date, total points, total readings)
-- All reading logs (user, date, book, chapter, points)
-- Team assignments
-
-**Acceptance Criteria:**
-- CSV download triggered from SA dashboard (for any group) or Group Admin settings (for their own group)
-- No PII exported beyond name and email
-- Export is scoped — group admins cannot export other groups' data
-
----
-
-#### SA-8: Terms of Service & Privacy Policy *(High Priority — required before public launch)*
-Static legal pages required before opening the platform to the public, especially given faith communities may include minors.
-
-**Pages needed:**
-- `/terms` — Terms of Service
-- `/privacy` — Privacy Policy
-- Link to both in the signup flow (checkbox: "I agree to the Terms of Service and Privacy Policy")
-- Link in the app footer
-
-**Acceptance Criteria:**
-- Pages exist and are publicly accessible without login
-- Signup form cannot be submitted without checking the agreement box
+- Checkbox on the signup form: "I agree to the Terms of Service and Privacy Policy"
+- Links open `/terms` and `/privacy` pages
 - Agreement timestamp stored on the user's profile record
+- Signup cannot be submitted without checking the box
 
----
-
-#### SA-9: Admin Account Recovery *(Medium Priority)*
-If a group's only admin loses access to their account, the group is orphaned. Site admin needs a recovery path.
-
-**Features:**
-- From SA dashboard: search for a group, view its admins, and reassign admin role to another member
-- Action is logged in the platform audit log
-- The affected group admin is notified by email
-
-**Acceptance Criteria:**
-- Only site admin can perform this action
-- Cannot be triggered by group members themselves
-
----
-
-### 4.2 Group Admin Features
-
-#### GA-1: Admin Role as Database Field *(High Priority)*
-Replace the shared password model with a proper `is_admin` role stored in the `challenge_members` table. The group creator is automatically the first admin.
-
-**Database change:**
-```sql
-alter table challenge_members add column is_admin boolean default false;
-```
+#### A-8: Session Security *(Not built)*
+Currently sessions never expire.
 
 **Features:**
-- Group creator is set as `is_admin = true` on group creation
-- Admin panel and Schedule page access is gated by `is_admin` flag, not a password
-- Existing password gate is removed
-
-**Acceptance Criteria:**
-- Only users with `is_admin = true` in `challenge_members` can access Schedule and Admin pages
-- Non-admins see a "You don't have admin access" message if they navigate there
-- Nav items for Schedule and Admin are hidden for non-admins
+- 7-day rolling session expiry via Supabase Auth config
+- "Sign out of all devices" option on the Profile page
+- Graceful redirect to login with "Session expired" message when session is invalid
 
 ---
 
-#### GA-2: Promote / Demote Admins *(High Priority)*
-Group admins can designate other members of their group as admins.
+### 4.2 Group Management
+
+Covers how groups are created, configured, joined, and maintained over time.
+
+#### G-1: Group Creation *(Built)*
+Any authenticated user can create a group with a name and auto-generated invite code.
+
+#### G-2: Join via Invite Code *(Built)*
+Users enter an 8-character PIN to join a group.
+
+#### G-3: Shareable Invite Link *(Not built)*
+A full URL that pre-fills the invite code so members can join in one tap.
+
+**Format:** `https://[domain]/join/abc12345`
 
 **Features:**
-- In the Admin → Users tab: each user row has a "Make Admin" / "Remove Admin" toggle
-- Only existing admins can promote or demote others
-- The original creator cannot be demoted (protected)
-- Activity log records admin role changes
+- Navigating to the link shows the Join page with code pre-filled
+- If not logged in, user is taken to sign up first, then auto-joined
+- Copy-link button shown alongside the PIN in the dashboard banner
 
 **Acceptance Criteria:**
-- Newly promoted admin sees admin nav items immediately on next page load
-- Demoted admin loses access immediately
+- Works on mobile (shareable via iMessage, WhatsApp, etc.)
+- Regenerating the PIN also invalidates the old link
 
----
-
-#### GA-3: Group Profile Page *(Medium Priority)*
+#### G-4: Group Profile *(Not built)*
 A page showing the group's identity, visible to all members and editable by admins.
 
 **Fields:**
-- Group name
-- Description / tagline
+- Group name, description/tagline
 - Optional group color or icon
 - Challenge start date and current day number (e.g., "Day 156 of 365")
 - Member count and team count
@@ -250,428 +174,421 @@ A page showing the group's identity, visible to all members and editable by admi
 **Acceptance Criteria:**
 - Editable by group admins only
 - Visible to all group members
-- Shown as a tab or card, not a separate page
 
----
-
-#### GA-4: Member Management *(Medium Priority)*
-Group admins can manage who is in the group.
+#### G-5: Multi-Group Switcher *(Partially built — buried in Profile)*
+Users in multiple groups need a prominent way to switch between them.
 
 **Features:**
-- View all members (not just users who have logged a reading)
-- Remove a member from the group
-- See when each member joined
-- See each member's last active date
-- See each member's admin status
+- Group switcher in the top header (not buried in Profile)
+- Shows all groups the user belongs to with name and challenge status
+- Active group persists across reloads (localStorage)
+- Badge showing which group is currently active
 
 **Acceptance Criteria:**
-- Removed member loses access to the group immediately
-- Their historical reading logs are preserved (not deleted)
-- An admin cannot remove themselves if they are the only admin
+- Hidden for users in only one group
+- Switching reloads the dashboard scoped to the new group
 
----
-
-#### GA-5: Regenerate Invite Code *(Medium Priority)*
-Group admin can regenerate the group PIN if it gets shared too widely.
+#### G-6: Regenerate Invite Code *(Not built)*
+Group admin can regenerate the PIN if it's been shared too widely.
 
 **Acceptance Criteria:**
-- Old invite code stops working immediately
-- New code is shown in the dashboard banner and Schedule Settings
-- Regeneration is logged in the activity log
+- Old code stops working immediately
+- New code shown in dashboard banner and settings
+- Logged in the activity log
 
----
+#### G-7: Challenge Archive / End & Restart *(Not built)*
+When a challenge ends, admins archive it and start a new one without losing history.
 
-#### GA-6: Email Notifications to Admins *(Medium Priority)*
-Automated weekly digest sent to all group admins.
-
-**Contents:**
-- Number of active members this week
-- Total readings logged this week
-- Members who haven't read in 7+ days (with names)
-- Any new members who joined this week
+**Features:**
+- "End Challenge" action in Schedule Settings → moves to `status = archived`
+- Archived challenges are viewable in read-only mode
+- Admin can start a new challenge for the same group
+- Users can browse challenge history
 
 **Acceptance Criteria:**
-- Uses Supabase Edge Functions + email provider (Resend or SendGrid)
-- Sent every Monday morning
-- Admin can opt out in settings
+- Active data never deleted when archiving
+- Only one challenge can be "active" per group at a time
+- Users automatically move to the new active challenge
 
----
-
-#### GA-7: Multiple Challenges per Group *(Lower Priority)*
-A group can run more than one challenge at a time (e.g., a main Bible plan + a bonus Psalms challenge).
+#### G-8: Multiple Challenges per Group *(Not built — lower priority)*
+A group runs more than one challenge simultaneously (e.g., main plan + bonus Psalms challenge).
 
 **Acceptance Criteria:**
 - Group admin can create multiple active challenges
-- Users can participate in all challenges their group is running
 - Leaderboard shows per-challenge stats
 
----
-
-#### GA-8: Admin Onboarding / Setup Checklist *(High Priority)*
-When a group admin first creates a group, a setup checklist guides them through configuration.
-
-**Checklist steps:**
-1. Name your group *(done at creation)*
-2. Set your reading plan start date
-3. Choose your starting book
-4. Copy your invite link and share it with your group
-5. Create teams (optional)
-
-**Acceptance Criteria:**
-- Checklist appears on the admin's dashboard until all steps are complete
-- Each step links directly to the relevant setting
-- Dismissible after completion or manually by the admin
-- Does not show to non-admin members
-
----
-
-#### GA-9: Shareable Invite Link *(High Priority)*
-A full URL that pre-fills the invite code so members can join in one tap.
-
-**Format:** `https://bible-challenge-o98a.vercel.app/join/abc12345`
-
-**Features:**
-- Navigating to the link shows the Join page with the code pre-filled
-- If the user is not logged in, they are taken to sign up first, then auto-joined
-- Link is shown alongside the PIN in the dashboard banner and Schedule Settings
-- Copy-link button next to the copy-PIN button
-
-**Acceptance Criteria:**
-- Works on mobile (sharable via iMessage, WhatsApp, etc.)
-- Regenerating the PIN also invalidates the old link
-
----
-
-#### GA-10: Challenge Archive / End & Restart *(Medium Priority)*
-When a challenge period ends, admins can archive it and start a new one without losing history.
-
-**Features:**
-- "End Challenge" action in Schedule Settings
-- Ended challenges move to `status = archived`
-- Archived challenges are viewable in read-only mode (leaderboard, logs preserved)
-- Admin can start a new challenge for the same group
-- Users can browse their group's challenge history
-
-**Acceptance Criteria:**
-- Active challenge data is never deleted when archiving
-- Only one challenge can be "active" per group at a time (for now)
-- Users automatically move to the new active challenge
-
----
-
-#### GA-11: Notification When Member Joins *(Low Priority)*
-Group admins are notified when someone new joins via invite.
-
-**Features:**
-- In-app notification badge on the Admin nav item
-- Optional email notification (per admin preference)
-
-**Acceptance Criteria:**
-- Notification shows new member's name and join time
-- Dismissible
-
----
-
-### 4.3 Group User Features
-
-#### GU-1: Multi-Group Switcher *(High Priority)*
-Users who are in multiple groups need a clear way to see and switch between them.
-
-**Features:**
-- Group switcher accessible from the top header (not buried in Profile)
-- Shows all groups the user belongs to with name and active challenge status
-- Switching groups reloads the dashboard scoped to the new group
-- Badge or indicator showing which group is currently active
-
-**Acceptance Criteria:**
-- Users in only one group don't see the switcher (no clutter)
-- Active group persists across page reloads (stored in localStorage)
-
----
-
-#### GU-2: User Profile Display Name *(Medium Priority)*
-Users should be able to update their display name after signup.
-
-**Features:**
-- Edit name field on the Profile page with a save button
-- Changes reflect immediately on leaderboard and future reading logs
-
-**Acceptance Criteria:**
-- Name update writes to `profiles.full_name`
-- Existing reading logs are not retroactively updated
-
----
-
-#### GU-3: Push / Email Notifications for Users *(Lower Priority)*
-Optional daily reminder for users who haven't logged their reading.
-
-**Features:**
-- User opts in on Profile page
-- Sends a notification at a user-chosen time (e.g., 8pm)
-- Notification skips days the user has already logged
-
-**Acceptance Criteria:**
-- Fully opt-in, off by default
-- Implemented via Supabase Edge Functions + web push or email
-
----
-
-#### GU-4: Public Group Discovery *(Lower Priority)*
+#### G-9: Public Group Discovery *(Not built — lower priority)*
 Optional directory of groups that have enabled public listing.
 
 **Features:**
-- Group admin can toggle "List our group publicly"
-- A `/discover` page shows public groups with name, description, member count
-- Users can request to join from the listing (open join or admin approval)
+- Group admin toggles "List our group publicly"
+- `/discover` page shows public groups: name, description, member count
+- Users can request to join from the listing
 
 **Acceptance Criteria:**
 - Groups are private by default
 - No PII shown on the public listing
 
----
-
-#### GU-5: Reading Reflections Feed *(Lower Priority)*
-A social feed within the group showing recent reading reflections.
+#### G-10: Group Registration Approval *(Not built — medium priority)*
+Optional site-admin gating before new groups go live.
 
 **Features:**
-- Optional tab on the Dashboard or Leaderboard page
-- Shows recent reflections with member name and chapter
-- Members can react with a simple emoji (👍 🙏 🔥)
-
-**Acceptance Criteria:**
-- Only visible to group members
-- Reflections are already stored in `reading_logs.reflection` — this is primarily a display feature
+- Site admin toggle: "Open registration" vs. "Require approval"
+- Pending groups invisible to other users
+- Email notification to site admin on new group creation; email to creator on decision
 
 ---
 
-#### GU-6: Account Self-Service — Password & Email *(High Priority)*
-Users currently cannot change their password or email from within the app.
+### 4.3 Admin Role & Permissions
+
+Covers how admin access is granted, managed, and enforced across the platform.
+
+#### P-1: Admin Role as Database Field *(Not built — replaces current password model)*
+`is_admin boolean` stored in `challenge_members`. Group creator is automatically the first admin.
+
+**Database change:**
+```sql
+alter table challenge_members add column is_admin boolean default false;
+```
 
 **Features:**
-- "Change Password" on the Profile page — sends a reset email via Supabase Auth
-- "Change Email" on the Profile page — sends a confirmation to the new email
-- Both actions require the user to be currently logged in
+- Admin panel and Schedule page access gated by `is_admin` flag
+- Shared password model removed
+- Non-admins see "You don't have admin access" and nav items are hidden
 
 **Acceptance Criteria:**
-- Uses Supabase Auth built-in flows (no custom implementation needed)
-- Confirmation emails are sent before any change takes effect
+- Only users with `is_admin = true` can access admin pages
+- Flag is enforced at the database policy level, not just the UI
 
----
-
-#### GU-7: Delete My Account *(High Priority — legal requirement)*
-Users must be able to request deletion of their account and all associated data. Required for GDPR and CCPA compliance.
+#### P-2: Promote / Demote Admins *(Not built)*
+Group admins can designate other members as admins.
 
 **Features:**
-- "Delete Account" option on the Profile page, behind a confirmation dialog
-- Deletes: auth account, profile record, reading logs, team memberships, challenge memberships
-- Sends a confirmation email to the user
-- If the user is the only admin of a group, they are warned and must transfer ownership or delete the group first
+- Admin → Users tab: "Make Admin" / "Remove Admin" toggle per user
+- Only existing admins can promote or demote
+- Original creator cannot be demoted
+- Activity log records all changes
 
 **Acceptance Criteria:**
-- All PII is deleted or anonymized within 30 days of request
-- Deletion is irreversible — confirmation dialog must require typing "DELETE"
-- Admin logs that referenced this user are anonymized, not deleted (audit integrity)
+- Newly promoted admin sees admin nav immediately on next load
+- Demoted admin loses access immediately
+- An admin cannot remove themselves if they are the only admin
 
----
-
-#### GU-8: New User Onboarding Flow *(High Priority)*
-First-time users have no orientation to how the app works.
+#### P-3: Site Admin Dashboard *(Not built)*
+A hidden superadmin route (`/superadmin`) gated by the owner's email. No separate login.
 
 **Features:**
-- One-time welcome screen on first login (3–4 slides, dismissible)
-- Covers: how points work, what streaks are, how to log a reading, how to join a group
-- Slide content is static (not CMS-driven initially)
-- "Don't show again" stored in the user's profile
+- View all groups (name, creator, member count, created date, status)
+- Platform stats (total users, groups, reading logs)
+- Disable or delete a group
+- View a group as read-only admin
+- View support requests and mark resolved
+- View platform audit log
 
 **Acceptance Criteria:**
-- Only shown on first login (checked via a `onboarded boolean` flag on profiles)
-- Skippable at any point
-- Does not block access to the app
+- Only accessible if logged-in user's email matches hardcoded superadmin email
+- All others see a 404
 
----
-
-#### GU-9: Streak Freeze / Grace Period *(Low Priority)*
-Prevents losing a streak due to a single missed day.
+#### P-4: Admin Account Recovery via Site Admin *(Not built)*
+If a group's only admin loses account access, the group is orphaned.
 
 **Features:**
-- Each user gets 1 streak freeze per week (automatically granted)
-- Freeze is consumed silently if a day is missed — streak is preserved
-- Freeze does not roll over to the next week
-- Group admin can grant additional freezes manually
+- Site admin can search for a group, view its admins, reassign admin role to another member
+- Action logged in platform audit log
+- Affected group admin notified by email
 
 **Acceptance Criteria:**
-- Freeze state stored in the database, not client-side
-- Shown on the Profile page ("1 streak freeze available this week")
+- Only site admin can perform this action
 
 ---
 
-#### GU-10: Overall Progress Bar / Day Counter *(Medium Priority)*
+### 4.4 Reading Tracking & Progress
+
+Covers the core daily reading experience — logging, streaks, points, and visualizing progress.
+
+#### R-1: Daily Reading Log *(Built)*
+Mark today's chapter as read with optional reflection and social bonus.
+
+#### R-2: Backfill Missed Days *(Built)*
+Log a missed day from the current week.
+
+#### R-3: Streaks & Points *(Built)*
+Daily streak tracking, weekly streak, Saturday 2x multiplier, social bonus points.
+
+#### R-4: Reading Calendar *(Built)*
+Visual calendar on Profile page showing which days were completed.
+
+#### R-5: Overall Progress Bar / Day Counter *(Not built)*
 Users have no sense of how far through the challenge they are.
 
 **Features:**
-- Progress bar or counter on the Dashboard: "Day 156 of 365 · 43% complete"
-- Shows days elapsed vs. total challenge days
-- Separate from streak — this is calendar progress, not personal reading progress
+- Progress bar on the Dashboard: "Day 156 of 365 · 43% complete"
+- Shows days elapsed vs. total challenge days (calendar progress, not personal)
 
 **Acceptance Criteria:**
 - Calculated from challenge start date and total chapters
 - Shown below the greeting on the Dashboard
 
----
-
-### 4.4 Cross-Cutting Features (All Roles)
-
-#### CC-1: PWA / Installable on Home Screen *(Medium Priority)*
-Make the app installable as a Progressive Web App so users can add it to their phone's home screen.
+#### R-6: Streak Freeze / Grace Period *(Not built — lower priority)*
+Prevents losing a streak due to a single unavoidable missed day.
 
 **Features:**
-- Web App Manifest (`manifest.json`) with app name, icons, theme color
-- Service worker for basic offline support (cached shell, graceful offline message)
-- iOS and Android "Add to Home Screen" prompt
+- 1 streak freeze per user per week, automatically granted
+- Consumed silently if a day is missed
+- Does not roll over
+- Group admin can grant additional freezes
 
 **Acceptance Criteria:**
-- App passes Lighthouse PWA audit (installable + basic offline)
-- Installed app opens without browser chrome
-- App icon and name display correctly on home screen
+- Freeze state stored in the database
+- Shown on Profile page ("1 streak freeze available this week")
+
+#### R-7: Challenge Templates *(Not built)*
+Pre-built reading plan templates for group admins to pick from.
+
+**Templates:**
+- Full Bible in 1 Year
+- New Testament in 90 Days
+- Psalms & Proverbs in 30 Days
+- Custom (current behavior)
+
+**Acceptance Criteria:**
+- Templates defined in code initially
+- Selectable during group setup or in Schedule Settings
 
 ---
 
-#### CC-2: Session Security *(Medium Priority)*
-Currently sessions never expire.
+### 4.5 Social & Community Features
+
+Covers leaderboards, teams, reflections, and group interaction.
+
+#### S-1: Individual Leaderboard *(Built)*
+Ranked list of all group members by points, scoped per group.
+
+#### S-2: Team Leaderboard *(Built)*
+Ranked list of teams within the group.
+
+#### S-3: Team Management (Admin) *(Built)*
+Group admin can create and manage teams, assign members.
+
+#### S-4: Reading Reflections Feed *(Not built — lower priority)*
+A social feed within the group showing recent reflections.
 
 **Features:**
-- Supabase session timeout configured (e.g., 7-day rolling expiry)
-- "Sign out of all devices" option on the Profile page
-- Automatic redirect to login if session is detected as invalid
+- Optional tab on Dashboard or Leaderboard
+- Shows reflections with member name and chapter
+- Emoji reactions (👍 🙏 🔥)
 
 **Acceptance Criteria:**
-- Inactive sessions expire after 7 days
-- User is shown a clear "Session expired, please log in again" message — not a blank screen
+- Only visible to group members
+- `reading_logs.reflection` already stores the data — primarily a display feature
 
 ---
 
-#### CC-3: Error States *(High Priority)*
-Currently the app silently fails or shows blank screens when data doesn't load.
+### 4.6 Notifications & Communications
 
-**Scenarios to handle:**
-- Supabase is unreachable (network error)
-- User's session expired mid-session
-- User navigates to a group they are no longer a member of
-- A required resource (challenge, profile) returns null
+Covers all outbound communications to users and admins.
+
+#### N-1: Admin Weekly Digest Email *(Not built)*
+Automated weekly summary sent to all group admins every Monday.
+
+**Contents:**
+- Active members this week
+- Total readings logged
+- Members who haven't read in 7+ days
+- New members who joined
 
 **Acceptance Criteria:**
-- Each scenario shows a clear, friendly error message with a suggested action
-- Errors are caught at the page level (no unhandled promise rejections)
-- A global error boundary catches unexpected React errors and shows a "Something went wrong" fallback
+- Uses Supabase Edge Functions + Resend or SendGrid
+- Admin can opt out in settings
 
----
+#### N-2: New Member Notification to Admin *(Not built — lower priority)*
+Group admin notified when someone joins via invite.
 
-#### CC-4: Empty States *(High Priority)*
-New groups and new users encounter blank screens with no guidance.
+**Features:**
+- In-app notification badge on the Admin nav item
+- Optional email notification per admin preference
 
-**Empty states needed:**
-- Leaderboard with no readings yet: "No readings logged yet — be the first!"
-- Dashboard for a new user who hasn't read today
-- Admin user list with no members yet
-- Teams tab with no teams created
+#### N-3: User Reading Reminder *(Not built — lower priority)*
+Optional daily nudge for users who haven't logged their reading.
+
+**Features:**
+- User opts in on Profile page and sets a preferred time
+- Skips days already logged
+- Delivered via email or web push
 
 **Acceptance Criteria:**
-- Every list/table has a designed empty state with an icon, message, and call-to-action
-- Empty states are not the same as error states
+- Fully opt-in, off by default
+
+#### N-4: Platform Announcements *(Not built)*
+Site admin posts a banner message visible across all groups.
+
+**Acceptance Criteria:**
+- Stored in `platform_settings` table
+- Dismissible per user (localStorage)
+- Configurable expiry date
 
 ---
 
-## 5. Technical Requirements
+### 4.7 Onboarding & Help
 
-#### TR-1: Database Integrity
-- Unique constraint on `reading_logs(challenge_id, user_id, date)` to prevent duplicate daily entries
-- Foreign key constraints enforced on all join tables
-- All tables have `created_at` timestamps
-- Soft delete pattern (add `deleted_at` column) for users and groups rather than hard deletes, to preserve referential integrity
+Covers first-run experiences and getting help when stuck.
 
-#### TR-2: Row Level Security (RLS)
-- All tables must have RLS enabled — no table should be publicly readable/writable without a policy
-- RLS policies must be reviewed before public launch for recursive policy bugs (known issue with `challenge_members`)
-- Principle of least privilege: users can only read data within their own groups; site admin access is handled at the application layer, not RLS layer
+#### O-1: New User Onboarding Flow *(Not built)*
+One-time welcome screen on first login.
 
-#### TR-3: Environment Configuration
-- All secrets (Supabase URL, anon key, service role key) stored as environment variables — never hardcoded
-- Separate Supabase projects for development and production environments
-- Vercel environment variables managed per deployment environment (preview vs. production)
+**Features:**
+- 3–4 dismissible slides explaining: points, streaks, logging a reading, joining a group
+- Skippable at any point
+- Shown only once (tracked via `onboarded boolean` on profiles)
 
-#### TR-4: API Rate Limiting
-- Supabase free tier has rate limits (500 requests/second); monitor as user base grows
-- Client-side debouncing on search inputs and frequent queries to avoid unnecessary requests
-- Implement query caching where appropriate (e.g., leaderboard can be stale by 60 seconds)
+#### O-2: Group Admin Setup Checklist *(Not built)*
+After creating a group, a checklist guides the admin through setup.
 
-#### TR-5: Code Splitting & Bundle Size
-- Current bundle is ~810 KB uncompressed. Target: under 500 KB for initial load
-- Implement dynamic `import()` for heavy pages (Admin, Leaderboard) that are not needed on first load
-- Lazy-load the reading plan data (1189 chapters) rather than including it in the main bundle
+**Steps:**
+1. Name your group *(done at creation)*
+2. Set your reading plan start date
+3. Choose your starting book
+4. Copy your invite link and share it
+5. Create teams (optional)
 
-#### TR-6: Database Migrations
-- All schema changes must be written as versioned SQL migration files in `supabase/migrations/`
-- Never make schema changes directly in the Supabase dashboard without also updating the migration files
-- Maintain a `schema.sql` as the full reference schema (current state)
+**Acceptance Criteria:**
+- Shown on admin's dashboard until all steps complete
+- Each step links directly to the relevant setting
+- Dismissible manually or on completion
+- Not shown to non-admin members
 
-#### TR-7: Accessibility (a11y)
-- All interactive elements must be keyboard navigable
-- Color contrast must meet WCAG 2.1 AA standard (4.5:1 for normal text)
-- Form inputs must have associated labels
-- Images and icons must have alt text or `aria-label`
-- Target: pass automated Lighthouse accessibility audit (score > 90)
+#### O-3: In-App Support Contact *(Not built)*
+A way for users and admins to reach the site admin from within the app.
 
----
+**Features:**
+- "Contact Support" link in Profile or footer
+- Simple form: subject, description, email pre-filled
+- Submits to `support_requests` table; sends email to site admin
+- User receives confirmation
 
-## 6. Security Requirements
-
-#### SEC-1: Authentication
-- Passwords must be at minimum 8 characters (enforced at Supabase Auth level)
-- Email verification required before account is active (currently disabled — must be enabled before public launch)
-- Password reset via email only (no SMS, no security questions)
-- Brute force protection: Supabase Auth has built-in rate limiting on login attempts
-
-#### SEC-2: Authorization
-- Every API call that mutates data must verify the requesting user has permission (enforced via RLS)
-- Admin actions (promote/demote, delete logs, reset challenge) must verify `is_admin = true` at the database policy level, not just the UI
-- Site admin routes must verify the user's email server-side, not just client-side
-- No user should be able to read or write another group's data under any circumstances
-
-#### SEC-3: Data Privacy
-- User emails are never displayed to other group members (only names)
-- Reading logs are only visible to members of the same group
-- Site admin can view user emails for support purposes only
-- PII data (name, email) must be deletable on account deletion request (GU-7)
-- Privacy Policy must be in place before launch (SA-8)
-
-#### SEC-4: Input Validation & Sanitization
-- All user-generated text inputs (names, reflections, challenge names) must be sanitized before storage
-- Maximum length enforced on all text fields (e.g., reflection: 500 chars, name: 100 chars)
-- No HTML or script injection possible in any displayed text field
-- Invite codes are server-generated (not user-supplied) to prevent manipulation
-
-#### SEC-5: Dependency Security
-- Run `npm audit` before every production deploy
-- No packages with known high/critical vulnerabilities in production
-- Dependencies pinned to minor versions (not floating `latest`)
-- Review and update dependencies quarterly
-
-#### SEC-6: HTTPS & Transport Security
-- Vercel enforces HTTPS by default — no HTTP allowed
-- Supabase connections are always TLS-encrypted
-- No sensitive data (tokens, passwords) ever logged to the browser console or server logs
-
-#### SEC-7: Admin Password (interim)
-- The current shared admin password must be a minimum of 8 characters
-- Until GA-1 (role-based admin) is implemented, the shared password is the only gate — treat it as sensitive
-- Admin password is stored as plaintext in the `challenges` table — this is a known gap that GA-1 resolves by eliminating the password entirely
+**Acceptance Criteria:**
+- Available to all logged-in users
+- Site admin can view and resolve requests from the SA dashboard
 
 ---
 
-## 7. Performance Requirements
+### 4.8 Legal & Compliance
 
-#### PERF-1: Page Load Targets
-| Page | Target (First Load) | Target (Cached) |
+#### L-1: Terms of Service Page *(Not built — required before public launch)*
+Static `/terms` page, publicly accessible without login.
+
+#### L-2: Privacy Policy Page *(Not built — required before public launch)*
+Static `/privacy` page, publicly accessible without login.
+
+#### L-3: Data Export *(Not built)*
+Group admins can export their group's data as CSV. Site admin can export any group.
+
+**Export includes:** members (name, email, joined date, points), reading logs, team assignments.
+
+**Acceptance Criteria:**
+- Group admins can only export their own group
+- No PII exposed beyond name and email
+
+---
+
+### 4.9 Platform Infrastructure (Technical)
+
+#### I-1: Database Indexes *(Not built)*
+Required for query performance at scale.
+
+```sql
+create index if not exists idx_reading_logs_challenge on reading_logs(challenge_id);
+create index if not exists idx_reading_logs_user on reading_logs(user_id);
+create index if not exists idx_reading_logs_date on reading_logs(date);
+create index if not exists idx_challenge_members_user on challenge_members(user_id);
+create index if not exists idx_challenge_members_challenge on challenge_members(challenge_id);
+```
+
+#### I-2: Reading Log Uniqueness Constraint *(Not built)*
+Prevent duplicate daily entries at the database level.
+
+```sql
+alter table reading_logs add constraint unique_daily_log
+  unique (challenge_id, user_id, date);
+```
+
+#### I-3: Soft Delete Pattern *(Not built)*
+Add `deleted_at` timestamp to users and groups instead of hard deleting, to preserve referential integrity.
+
+#### I-4: Database Migration Files *(Not built — process gap)*
+All schema changes written as versioned SQL files in `supabase/migrations/`. Never make schema changes in the dashboard without updating migration files.
+
+#### I-5: Dev / Production Environment Separation *(Not built)*
+Separate Supabase projects for development and production. Vercel environment variables managed per deployment target.
+
+#### I-6: Code Splitting & Bundle Size *(Not built)*
+Current bundle ~810 KB. Target under 500 KB for initial load.
+- Dynamic `import()` for heavy pages (Admin, Leaderboard)
+- Lazy-load reading plan data
+
+#### I-7: RLS Policy Audit *(Required before public launch)*
+Full audit of all Row Level Security policies. Known issues: recursive `challenge_members` read policy. Principle of least privilege must be verified for all tables.
+
+#### I-8: Automated Tests *(Not built)*
+No tests currently exist. Minimum needed before public launch:
+- Unit tests for `streakUtils.js` (streak calculation, points, multipliers)
+- Integration tests for reading log submission flow
+- End-to-end test for the join → log reading → leaderboard flow
+
+#### I-9: PWA / Installable on Home Screen *(Not built)*
+Web App Manifest + service worker to make the app installable.
+
+**Acceptance Criteria:**
+- Passes Lighthouse PWA audit (installable + basic offline)
+- Opens without browser chrome when installed
+- Correct icon and name on home screen
+
+#### I-10: Error States & Empty States *(Not built)*
+**Error states needed:** Supabase unreachable, session expired mid-session, user not a member of requested group, required resource returns null.
+**Empty states needed:** leaderboard with no readings, admin user list with no members, teams tab with no teams, new user first visit.
+
+**Acceptance Criteria:**
+- Global React error boundary catches unexpected crashes
+- Every list/table has a designed empty state with message and call-to-action
+- Error states are distinct from empty states
+
+#### I-11: Platform Audit Log *(Not built)*
+Events to log at the platform level: group created/deleted/disabled, account created/deleted, admin role changes, support requests, password resets.
+
+**Acceptance Criteria:**
+- Stored in `platform_audit_logs` table
+- Viewable in SA dashboard with filters
+- Auto-purged after 90 days
+
+---
+
+## 5. Security Requirements
+
+| ID | Requirement | Status |
+|---|---|---|
+| SEC-1 | Passwords minimum 8 characters (Supabase Auth) | Built |
+| SEC-2 | Email verification before account activation | Disabled — must re-enable |
+| SEC-3 | Password reset via email only | Needs wiring up |
+| SEC-4 | All tables have RLS enabled | Built |
+| SEC-5 | Users can only read data within their own groups | Built (needs audit) |
+| SEC-6 | Admin actions verified at DB policy level, not just UI | Partially built |
+| SEC-7 | Site admin routes gated by email server-side | Not built |
+| SEC-8 | User emails never displayed to other group members | Built |
+| SEC-9 | All user-generated text sanitized before storage | Not built |
+| SEC-10 | Max length enforced on all text fields | Not built |
+| SEC-11 | No HTML/script injection possible in displayed text | Not built |
+| SEC-12 | Invite codes server-generated, not user-supplied | Built |
+| SEC-13 | `npm audit` run before every production deploy | Not enforced |
+| SEC-14 | No sensitive data logged to console or server logs | Not verified |
+| SEC-15 | HTTPS enforced (Vercel default) | Built |
+| SEC-16 | Admin password stored as plaintext (known gap — resolved by P-1) | Known gap |
+
+---
+
+## 6. Performance Requirements
+
+#### Page Load Targets
+| Page | First Load Target | Cached Target |
 |---|---|---|
 | Login / Signup | < 2s | < 1s |
 | Dashboard | < 2s | < 1s |
@@ -679,109 +596,70 @@ New groups and new users encounter blank screens with no guidance.
 | Profile | < 2s | < 1s |
 | Admin Panel | < 3s | < 1.5s |
 
-Measured on a mid-range mobile device on a 4G connection.
+*Measured on a mid-range mobile device on a 4G connection.*
 
-#### PERF-2: Database Query Performance
-- All queries filtering on `challenge_id` must have an index on that column
-- Leaderboard query (aggregating all reading logs per user) must complete in < 500ms for groups up to 500 members
-- Add database indexes:
-  ```sql
-  create index if not exists idx_reading_logs_challenge on reading_logs(challenge_id);
-  create index if not exists idx_reading_logs_user on reading_logs(user_id);
-  create index if not exists idx_reading_logs_date on reading_logs(date);
-  create index if not exists idx_challenge_members_user on challenge_members(user_id);
-  create index if not exists idx_challenge_members_challenge on challenge_members(challenge_id);
-  ```
+#### Scalability Targets
+- 1,000 concurrent users without degradation
+- Up to 500 members per group
+- Reading log table performant at 500,000+ rows
+- Leaderboard query completes in < 500ms for groups up to 500 members
 
-#### PERF-3: Scalability Targets
-- Platform must support up to 1,000 concurrent users without degradation
-- Individual groups can have up to 500 members
-- Reading log table may grow to 500,000+ rows over time — queries must remain performant at this scale
-- Supabase free tier supports up to 500MB database storage and 2GB bandwidth/month; monitor and upgrade as needed
+#### Caching Strategy
+| Data | Strategy |
+|---|---|
+| Leaderboard | Refetch every 60 seconds or on manual refresh |
+| Challenge / group settings | Cached in React state for session; refetch on reload |
+| Reading plan (1189 chapters) | Bundled at build time — never fetched from DB |
+| User profile | Cached in React state; refetch only after edits |
 
-#### PERF-4: Caching Strategy
-- Leaderboard data: refetch every 60 seconds or on manual refresh (not real-time)
-- Challenge/group settings: cached in React state for the session duration, refetched on page reload
-- Reading plan data (1189 chapters): bundled at build time, never fetched from the database
-- User profile: cached in React state, refetched only after edits
-
-#### PERF-5: Uptime & Reliability
-- Target: 99.5% uptime (Vercel + Supabase both offer SLAs on paid plans)
-- Graceful degradation: if Supabase is unreachable, show a clear error (CC-3) rather than crashing
-- No single point of failure in the frontend — static assets served from Vercel CDN globally
+#### Uptime
+- Target: 99.5% (Vercel + Supabase paid plan SLAs)
+- Graceful degradation when Supabase is unreachable
 
 ---
 
-## 8. Technical Debt & Infrastructure
+## 7. Out of Scope (for now)
 
-#### T-1: Admin Role Migration
-When GA-1 is implemented, a migration script is needed to set `is_admin = true` for all existing challenge creators in `challenge_members`.
-
-#### T-2: RLS Policy Hardening
-Several RLS policies were patched during development. A full audit is required before public launch, especially around `challenge_members` read policies and the recursive policy bug.
-
-#### T-3: Code Bundle Size
-The JavaScript bundle is ~810 KB (gzipped: 238 KB). Implement dynamic imports as described in TR-5.
-
-#### T-4: Reading Log Uniqueness Constraint
-Add a database-level unique constraint on `(challenge_id, user_id, date)` to prevent duplicate daily entries.
-
-#### T-5: Admin Password Plaintext Storage
-The `challenges.admin_password` column stores passwords as plaintext. This is a temporary state — resolved when GA-1 replaces the password model with a role flag.
-
-#### T-6: Email Verification Disabled
-Email verification was disabled during development to simplify testing. Must be re-enabled before public launch (SEC-1).
-
-#### T-7: No Development / Production Environment Separation
-Currently there is one Supabase project used for everything. A separate dev project should be created to avoid testing against production data.
-
-#### T-8: No Automated Tests
-There are currently no unit, integration, or end-to-end tests. Before the platform scales, at minimum: integration tests for the reading log submission flow, streak calculation, and points calculation (the core business logic in `streakUtils.js`).
-
----
-
-## 9. Out of Scope (for now)
-
-- Mobile native app (iOS/Android) — the web app is mobile-responsive and installable as a PWA
+- Mobile native app (iOS/Android) — web app is mobile-responsive and PWA-installable
 - Payment / subscription billing
-- Content management system for reading plans — plan is hardcoded in `readingPlanData.js`
-- Social login (Google, Apple) — email/password only for now
+- CMS for reading plans — plan hardcoded in `readingPlanData.js`
+- Social login (Google, Apple)
 - Direct messaging between users
 - Video or audio content
 - Integration with external Bible apps (YouVersion, Logos, etc.)
 
 ---
 
-## 10. Success Metrics
+## 8. Success Metrics
 
 | Metric | Target |
 |---|---|
 | Groups created | Growing month over month |
-| Weekly active users per group | > 60% of group members |
+| Weekly active users per group | > 60% of members |
 | Average streak length | > 4 days |
-| Admin retention | Group runs its full challenge without dropping off |
+| Admin retention | Group completes its full challenge |
 | Platform uptime | > 99.5% |
-| Page load time (Dashboard) | < 2s on mobile |
-| Support requests per group per month | < 1 (groups are self-managing) |
+| Dashboard load time | < 2s on mobile |
+| Support requests per group/month | < 1 (groups are self-managing) |
 | Account deletion requests resolved | Within 30 days |
 
 ---
 
-## 11. Pre-Launch Checklist
+## 9. Pre-Launch Checklist
 
-Before opening the platform to the public or onboarding organizations beyond the initial test group:
+Required before opening to the public or onboarding new organizations:
 
-- [ ] SA-8: Terms of Service and Privacy Policy published
-- [ ] GU-7: Account deletion flow implemented
-- [ ] SEC-1: Email verification re-enabled
-- [ ] SEC-4: Input validation and length limits on all text fields
-- [ ] T-2: RLS policy audit completed
-- [ ] T-4: Unique constraint on reading logs added
-- [ ] T-6: Email verification enabled
-- [ ] GA-1: Admin role as database field (remove shared password)
-- [ ] CC-3: Error states implemented
-- [ ] PERF-2: Database indexes added
+- [ ] **L-1 / L-2** — Terms of Service and Privacy Policy pages published
+- [ ] **A-6** — Account deletion flow implemented
+- [ ] **A-7** — ToS agreement checkbox on signup
+- [ ] **SEC-2 / A-2** — Email verification re-enabled
+- [ ] **SEC-9/10/11** — Input validation and length limits on all text fields
+- [ ] **I-7** — RLS policy audit completed
+- [ ] **I-2** — Unique constraint on reading logs added
+- [ ] **P-1** — Admin role as database field (remove shared password)
+- [ ] **I-10** — Error states and empty states implemented
+- [ ] **I-1** — Database indexes added
 
 ---
 
-*This document should be updated whenever a feature is built or a new idea is added. Check GitHub commit history for changes.*
+*This document is the source of truth for what the platform does and should do. See [ROADMAP.md](./ROADMAP.md) for the prioritized build sequence.*
